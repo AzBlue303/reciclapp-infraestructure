@@ -24,18 +24,18 @@ deploy_production:
       sshpass -p "$SSH_PRIVATE_KEY" ssh -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST << EOF
         mkdir -p ~/app && cd ~/app
 
-        echo "$CI_REGISTRY_PASSWORD" | sudo docker login -u "$CI_REGISTRY_USER" --password-stdin $CI_REGISTRY
+        echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin $CI_REGISTRY
 
-        sudo docker pull $BACKEND_IMAGE
-        sudo docker pull $FRONTEND_IMAGE
+        docker pull $BACKEND_IMAGE
+        docker pull $FRONTEND_IMAGE
 
         export BACKEND_IMAGE=$BACKEND_IMAGE
         export FRONTEND_IMAGE=$FRONTEND_IMAGE
 
-        sudo docker-compose down
-        sudo docker-compose up -d
+        docker-compose down
+        docker-compose up -d
 
-        sudo docker system prune -f
+        docker system prune -f
       EOF
 
 # Job to renew SSL certificates
