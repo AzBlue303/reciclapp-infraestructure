@@ -19,15 +19,19 @@ deploy_production:
       echo "📦 Copiando docker-compose.yml a la VPS..."
       sshpass -p "$SSH_PRIVATE_KEY" scp -o StrictHostKeyChecking=no docker-compose.yml $VPS_USER@$VPS_HOST:~/app/docker-compose.yml
 
-      echo "🚀 Ejecutando despliegue en la VPS..."
-      sshpass -p "$SSH_PRIVATE_KEY" ssh -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST <<'EOF'
-        export CI_REGISTRY="${CI_REGISTRY}"
-        export CI_REGISTRY_USER="${CI_REGISTRY_USER}"
-        export CI_REGISTRY_PASSWORD="${CI_REGISTRY_PASSWORD}"
-        export BACKEND_IMAGE="${BACKEND_IMAGE}"
-        export FRONTEND_IMAGE="${FRONTEND_IMAGE}"
+      echo "📝 Creando archivo .env en la VPS..."
+      sshpass -p "$SSH_PRIVATE_KEY" ssh -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST <<EOF
+        mkdir -p ~/app
+        cat > ~/app/.env <<EOL
+        POSTGRES_DB=$POSTGRES_DB
+        POSTGRES_USER=$POSTGRES_USER
+        POSTGRES_PASSWORD=$POSTGRES_PASSWORD
+        EOL
+      EOF
 
-        mkdir -p ~/app && cd ~/app
+      echo "🚀 Ejecutando despliegue en la VPS..."
+      sshpass -p "$SSH_PRIVATE_KEY" ssh -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST <<EOF
+        cd ~/app
 
         echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
 
@@ -39,12 +43,6 @@ deploy_production:
 
         docker system prune -f
       EOF
-
-  only:
-    - main
-  environment:
-    name: production
-    url: https://$VPS_HOST
 
 renew_ssl:
   stage: deploy
