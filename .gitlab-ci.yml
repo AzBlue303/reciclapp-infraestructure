@@ -18,31 +18,36 @@ deploy_production:
     - ssh-keyscan -H $VPS_HOST >> ~/.ssh/known_hosts
     - chmod 644 ~/.ssh/known_hosts
   script:
-    - |
-      echo "📦 Copiando docker-compose.yml a la VPS..."
-      sshpass -p "$SSH_PRIVATE_KEY" scp -o StrictHostKeyChecking=no docker-compose.yml $VPS_USER@$VPS_HOST:~/app/docker-compose.yml
+  - |
+    echo "📦 Copiando docker-compose.yml a la VPS..."
+    sshpass -p "$SSH_PRIVATE_KEY" scp -o StrictHostKeyChecking=no docker-compose.yml $VPS_USER@$VPS_HOST:~/app/docker-compose.yml
 
-      echo "🚀 Ejecutando despliegue en la VPS..."
-      sshpass -p "$SSH_PRIVATE_KEY" ssh -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST << EOF
-        mkdir -p ~/app && cd ~/app
+    echo "🚀 Ejecutando despliegue en la VPS..."
+    sshpass -p "$SSH_PRIVATE_KEY" ssh -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST << EOF
+      mkdir -p ~/app && cd ~/app
 
-        export POSTGRES_DB="${POSTGRES_DB}"
-        export POSTGRES_USER="${POSTGRES_USER}"
-        export POSTGRES_PASSWORD="${POSTGRES_PASSWORD}"
+      echo "📝 Escribiendo archivo .env para docker-compose..."
+      cat <<EOT > .env
+      POSTGRES_DB=${POSTGRES_DB}
+      POSTGRES_USER=${POSTGRES_USER}
+      POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      BACKEND_IMAGE=${BACKEND_IMAGE}
+      FRONTEND_IMAGE=${FRONTEND_IMAGE}
+    EOT
 
-        # Login manual al registry del BACKEND
-        echo "$BACKEND_REGISTRY_PASS" | docker login -u "$BACKEND_REGISTRY_USER" --password-stdin registry.gitlab.com
-        docker pull "$BACKEND_IMAGE"
+      echo "🔐 Iniciando sesión en el registro Docker..."
+      echo "$BACKEND_REGISTRY_PASS" | docker login -u "$BACKEND_REGISTRY_USER" --password-stdin registry.gitlab.com
+      docker pull "$BACKEND_IMAGE"
 
-        # Login manual al registry del FRONTEND
-        echo "$FRONTEND_REGISTRY_PASS" | docker login -u "$FRONTEND_REGISTRY_USER" --password-stdin registry.gitlab.com
-        docker pull "$FRONTEND_IMAGE"
+      echo "$FRONTEND_REGISTRY_PASS" | docker login -u "$FRONTEND_REGISTRY_USER" --password-stdin registry.gitlab.com
+      docker pull "$FRONTEND_IMAGE"
 
-        docker-compose down
-        docker-compose up -d
+      echo "📦 Iniciando los servicios..."
+      docker-compose down
+      docker-compose up -d
 
-        docker system prune -f
-      EOF
+      docker system prune -f
+    EOF
 
 
 renew_ssl:
