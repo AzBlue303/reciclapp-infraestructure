@@ -20,7 +20,7 @@ deploy_production:
       # Connect to VPS and deploy
       sshpass -p "$SSH_PRIVATE_KEY" ssh -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST << EOF
         # Crear la carpeta si no existe y moverse a ella
-        mkdir -p /opt/app && cd /opt/app
+        mkdir -p ~/app && cd ~/app
 
         # Iniciar sesión en el Container Registry
         docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
