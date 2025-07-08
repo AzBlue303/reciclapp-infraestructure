@@ -4,6 +4,7 @@ stages:
 variables:
   DOCKER_DRIVER: overlay2
   DOCKER_TLS_CERTDIR: "/certs"
+  # Rutas de las imágenes
   BACKEND_IMAGE: registry.gitlab.com/dci-project/arqsoft-dci/proyectos/1s2025/reciclapp/reciclapp-api-aplicacion:latest
   FRONTEND_IMAGE: registry.gitlab.com/dci-project/arqsoft-dci/proyectos/1s2025/reciclapp/frontend-web:latest
 
@@ -16,27 +17,29 @@ deploy_production:
     - chmod 700 ~/.ssh
     - ssh-keyscan -H $VPS_HOST >> ~/.ssh/known_hosts
     - chmod 644 ~/.ssh/known_hosts
-  script:
-    - echo "Copiando archivos a la VPS..."
 
+  script:
     - |
-      sshpass -p "$SSH_PRIVATE_KEY" ssh -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST '
+      echo "Copiando archivos a la VPS..."
+
+      # Eliminar archivos/directorios anteriores
+      sshpass -p "$SSH_PRIVATE_KEY" ssh -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST << EOF
         mkdir -p ~/app
         rm -f ~/app/docker-compose.yml
         rm -rf ~/app/nginx.conf
         rm -f ~/app/.env
-      '
+      EOF
 
-    - sshpass -p "$SSH_PRIVATE_KEY" scp -o StrictHostKeyChecking=no docker-compose.yml $VPS_USER@$VPS_HOST:~/app/docker-compose.yml
-    - sshpass -p "$SSH_PRIVATE_KEY" scp -o StrictHostKeyChecking=no nginx.conf $VPS_USER@$VPS_HOST:~/app/nginx.conf
+      # Subir archivos actualizados
+      sshpass -p "$SSH_PRIVATE_KEY" scp -o StrictHostKeyChecking=no docker-compose.yml $VPS_USER@$VPS_HOST:~/app/docker-compose.yml
+      sshpass -p "$SSH_PRIVATE_KEY" scp -o StrictHostKeyChecking=no nginx.conf $VPS_USER@$VPS_HOST:~/app/nginx.conf
 
-    - echo "Ejecutando despliegue en la VPS..."
-    - |
-      sshpass -p "$SSH_PRIVATE_KEY" ssh -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST '
+      echo "Ejecutando despliegue en la VPS..."
+      sshpass -p "$SSH_PRIVATE_KEY" ssh -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST << EOF
         cd ~/app
 
         echo "Creando archivo .env..."
-        cat > .env <<EOT
+        cat <<EOT > .env
 POSTGRES_DB=${POSTGRES_DB}
 POSTGRES_USER=${POSTGRES_USER}
 POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
@@ -57,7 +60,8 @@ EOT
         docker-compose up -d
 
         docker system prune -f
-      '
+      EOF
+
   only:
     - main
   environment:
@@ -73,14 +77,16 @@ renew_ssl:
     - chmod 700 ~/.ssh
     - ssh-keyscan -H $VPS_HOST >> ~/.ssh/known_hosts
     - chmod 644 ~/.ssh/known_hosts
+
   script:
-    - echo "Renovando certificados SSL..."
     - |
-      sshpass -p "$SSH_PRIVATE_KEY" ssh -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST '
+      echo "Renovando certificados SSL..."
+      sshpass -p "$SSH_PRIVATE_KEY" ssh -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST << EOF
         cd ~/app
         docker-compose run --rm certbot renew
         docker-compose restart frontend
-      '
+      EOF
+
   only:
     - schedules
   when: manual
