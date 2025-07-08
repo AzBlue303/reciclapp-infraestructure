@@ -18,25 +18,26 @@ deploy_production:
   script:
     - |
       # Connect to VPS and deploy
-      sshpass -p "$SSH_PRIVATE_KEY" ssh -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST << 'EOF'
-        cd /opt/app
+      sshpass -p "$SSH_PRIVATE_KEY" ssh -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST << EOF
+        # Crear la carpeta si no existe y moverse a ella
+        mkdir -p /opt/app && cd /opt/app
 
-        # Pull latest images
+        # Iniciar sesión en el Container Registry
         docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+
+        # Descargar imágenes actualizadas
         docker pull $BACKEND_IMAGE
         docker pull $FRONTEND_IMAGE
 
-        # Update docker-compose with new images
+        # Establecer variables (por si docker-compose las usa)
         export BACKEND_IMAGE=$BACKEND_IMAGE
         export FRONTEND_IMAGE=$FRONTEND_IMAGE
 
-        # Stop and remove old containers
+        # Reiniciar contenedores
         docker-compose down
-
-        # Start new containers
         docker-compose up -d
 
-        # Clean up unused images
+        # Limpiar imágenes antiguas
         docker system prune -f
       EOF
   only:
@@ -57,8 +58,8 @@ renew_ssl:
     - chmod 644 ~/.ssh/known_hosts
   script:
     - |
-      sshpass -p "$SSH_PRIVATE_KEY" ssh -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST << 'EOF'
-        cd /opt/app
+      sshpass -p "$SSH_PRIVATE_KEY" ssh -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST << EOF
+        mkdir -p /opt/app && cd /opt/app
         docker-compose run --rm certbot renew
         docker-compose restart frontend
       EOF
