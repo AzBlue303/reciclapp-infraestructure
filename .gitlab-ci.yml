@@ -16,10 +16,6 @@ deploy_production:
     - chmod 644 ~/.ssh/known_hosts
   script:
     - |
-      # Construimos las imágenes con variables CI (ajusta si usas otros nombres)
-      export BACKEND_IMAGE="${CI_REGISTRY}/reciclapp-api-aplicacion:latest"
-      export FRONTEND_IMAGE="${CI_REGISTRY}/frontend-web:latest"
-
       echo "📦 Copiando docker-compose.yml a la VPS..."
       sshpass -p "$SSH_PRIVATE_KEY" scp -o StrictHostKeyChecking=no docker-compose.yml $VPS_USER@$VPS_HOST:~/app/docker-compose.yml
 
@@ -27,9 +23,9 @@ deploy_production:
       sshpass -p "$SSH_PRIVATE_KEY" ssh -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST << EOF
         mkdir -p ~/app && cd ~/app
 
-        # Creamos archivo .env para docker-compose con las variables de imagen
-        echo "BACKEND_IMAGE=$BACKEND_IMAGE" > .env
-        echo "FRONTEND_IMAGE=$FRONTEND_IMAGE" >> .env
+        # Define las imágenes completas (ajusta las rutas)
+        export BACKEND_IMAGE="registry.gitlab.com/dci-project/arqsoft-dci/proyectos/1s2025/reciclapp/reciclapp-api-aplicacion:latest"
+        export FRONTEND_IMAGE="registry.gitlab.com/dci-project/arqsoft-dci/proyectos/1s2025/reciclapp/frontend-web:latest"
 
         echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
 
@@ -41,12 +37,6 @@ deploy_production:
 
         docker system prune -f
       EOF
-
-  only:
-    - main
-  environment:
-    name: production
-    url: https://$VPS_HOST
 
 renew_ssl:
   stage: deploy
