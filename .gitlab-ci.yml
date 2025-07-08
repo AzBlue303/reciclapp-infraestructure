@@ -5,7 +5,6 @@ variables:
   DOCKER_DRIVER: overlay2
   DOCKER_TLS_CERTDIR: "/certs"
 
-# Job triggered by webhook or manual
 deploy_production:
   stage: deploy
   image: alpine:latest
@@ -17,20 +16,23 @@ deploy_production:
     - chmod 644 ~/.ssh/known_hosts
   script:
     - |
-      # Copiar docker-compose.yml a la VPS
+      echo "📦 Copiando docker-compose.yml a la VPS..."
       sshpass -p "$SSH_PRIVATE_KEY" scp -o StrictHostKeyChecking=no docker-compose.yml $VPS_USER@$VPS_HOST:~/app/docker-compose.yml
 
-      # Conectar a la VPS y desplegar
-      sshpass -p "$SSH_PRIVATE_KEY" ssh -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST << EOF
+      echo "🚀 Ejecutando despliegue en la VPS..."
+      sshpass -p "$SSH_PRIVATE_KEY" ssh -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST <<'EOF'
+        export CI_REGISTRY="${CI_REGISTRY}"
+        export CI_REGISTRY_USER="${CI_REGISTRY_USER}"
+        export CI_REGISTRY_PASSWORD="${CI_REGISTRY_PASSWORD}"
+        export BACKEND_IMAGE="${BACKEND_IMAGE}"
+        export FRONTEND_IMAGE="${FRONTEND_IMAGE}"
+
         mkdir -p ~/app && cd ~/app
 
-        echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin $CI_REGISTRY
+        echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
 
-        docker pull $BACKEND_IMAGE
-        docker pull $FRONTEND_IMAGE
-
-        export BACKEND_IMAGE=$BACKEND_IMAGE
-        export FRONTEND_IMAGE=$FRONTEND_IMAGE
+        docker pull "$BACKEND_IMAGE"
+        docker pull "$FRONTEND_IMAGE"
 
         docker-compose down
         docker-compose up -d
@@ -38,7 +40,12 @@ deploy_production:
         docker system prune -f
       EOF
 
-# Job to renew SSL certificates
+  only:
+    - main
+  environment:
+    name: production
+    url: https://$VPS_HOST
+
 renew_ssl:
   stage: deploy
   image: alpine:latest
@@ -50,8 +57,9 @@ renew_ssl:
     - chmod 644 ~/.ssh/known_hosts
   script:
     - |
-      sshpass -p "$SSH_PRIVATE_KEY" ssh -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST << EOF
-        mkdir -p /opt/app && cd /opt/app
+      echo "🔒 Renovando certificados SSL..."
+      sshpass -p "$SSH_PRIVATE_KEY" ssh -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST <<'EOF'
+        mkdir -p ~/app && cd ~/app
         docker-compose run --rm certbot renew
         docker-compose restart frontend
       EOF
