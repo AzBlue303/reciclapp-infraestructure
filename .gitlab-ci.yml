@@ -17,34 +17,26 @@ deploy_production:
     - chmod 644 ~/.ssh/known_hosts
   script:
     - |
-      # Connect to VPS and deploy
+      # Copiar docker-compose.yml a la VPS
+      sshpass -p "$SSH_PRIVATE_KEY" scp -o StrictHostKeyChecking=no docker-compose.yml $VPS_USER@$VPS_HOST:~/app/docker-compose.yml
+
+      # Conectar a la VPS y desplegar
       sshpass -p "$SSH_PRIVATE_KEY" ssh -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST << EOF
-        # Crear la carpeta si no existe y moverse a ella
         mkdir -p ~/app && cd ~/app
 
-        # Iniciar sesión en el Container Registry
-        docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+        echo "$CI_REGISTRY_PASSWORD" | sudo docker login -u "$CI_REGISTRY_USER" --password-stdin $CI_REGISTRY
 
-        # Descargar imágenes actualizadas
-        docker pull $BACKEND_IMAGE
-        docker pull $FRONTEND_IMAGE
+        sudo docker pull $BACKEND_IMAGE
+        sudo docker pull $FRONTEND_IMAGE
 
-        # Establecer variables (por si docker-compose las usa)
         export BACKEND_IMAGE=$BACKEND_IMAGE
         export FRONTEND_IMAGE=$FRONTEND_IMAGE
 
-        # Reiniciar contenedores
-        docker-compose down
-        docker-compose up -d
+        sudo docker-compose down
+        sudo docker-compose up -d
 
-        # Limpiar imágenes antiguas
-        docker system prune -f
+        sudo docker system prune -f
       EOF
-  only:
-    - main
-  environment:
-    name: production
-    url: https://$VPS_HOST
 
 # Job to renew SSL certificates
 renew_ssl:
