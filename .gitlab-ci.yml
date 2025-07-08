@@ -31,6 +31,12 @@ deploy_production:
         export POSTGRES_PASSWORD="${POSTGRES_PASSWORD}"
 
         # Login manual al registry del BACKEND
+        echo "BACKEND_REGISTRY_USER=${BACKEND_REGISTRY_USER}"
+        echo "BACKEND_REGISTRY_PASS=${BACKEND_REGISTRY_PASS}"
+        echo "$BACKEND_REGISTRY_USER"
+        echo "FRONTEND_REGISTRY_USER=${FRONTEND_REGISTRY_USER}"
+        echo "$FRONTEND_REGISTRY_PASS"
+        echo "$FRONTEND_REGISTRY_USER"
         echo "$BACKEND_REGISTRY_PASS" | docker login -u "$BACKEND_REGISTRY_USER" --password-stdin registry.gitlab.com
 
         # Login manual al registry del FRONTEND
