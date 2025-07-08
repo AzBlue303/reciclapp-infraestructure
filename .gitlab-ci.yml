@@ -19,7 +19,7 @@ deploy_production:
     - chmod 644 ~/.ssh/known_hosts
   script:
   - |
-    echo "📦 Copiando archivos a la VPS..."
+    echo "Copiando archivos a la VPS..."
 
     # Eliminar configuraciones anteriores si existen
     sshpass -p "$SSH_PRIVATE_KEY" ssh -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST << EOF
@@ -32,27 +32,31 @@ deploy_production:
     sshpass -p "$SSH_PRIVATE_KEY" scp -o StrictHostKeyChecking=no docker-compose.yml $VPS_USER@$VPS_HOST:~/app/docker-compose.yml
     sshpass -p "$SSH_PRIVATE_KEY" scp -o StrictHostKeyChecking=no nginx.conf $VPS_USER@$VPS_HOST:~/app/nginx.conf
 
-    echo "🚀 Ejecutando despliegue en la VPS..."
+    echo "Ejecutando despliegue en la VPS..."
     sshpass -p "$SSH_PRIVATE_KEY" ssh -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST << EOF
       mkdir -p ~/app && cd ~/app
 
-      echo "📝 Escribiendo archivo .env para docker-compose..."
+      echo "Escribiendo archivo .env para docker-compose..."
       cat <<EOT > .env
       POSTGRES_DB=${POSTGRES_DB}
       POSTGRES_USER=${POSTGRES_USER}
       POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
       BACKEND_IMAGE=${BACKEND_IMAGE}
       FRONTEND_IMAGE=${FRONTEND_IMAGE}
+
+      echo "POSTGRES_DB=${POSTGRES_DB}"
+      echo "POSTGRES_USER=${POSTGRES_USER}"
+      echo "POSTGRES_PASSWORD=${POSTGRES_PASSWORD}"
     EOT
 
-      echo "🔐 Iniciando sesión en el registro Docker..."
+      echo "Iniciando sesión en el registro Docker..."
       echo "$BACKEND_REGISTRY_PASS" | docker login -u "$BACKEND_REGISTRY_USER" --password-stdin registry.gitlab.com
       docker pull "$BACKEND_IMAGE"
 
       echo "$FRONTEND_REGISTRY_PASS" | docker login -u "$FRONTEND_REGISTRY_USER" --password-stdin registry.gitlab.com
       docker pull "$FRONTEND_IMAGE"
 
-      echo "📦 Iniciando los servicios..."
+      echo "Iniciando los servicios..."
       docker-compose down
       docker-compose up -d
 
@@ -71,6 +75,6 @@ renew_ssl:
     - chmod 644 ~/.ssh/known_hosts
   script:
     - |
-      echo "🔒 Renovando certificados SSL..."
+      echo "Renovando certificados SSL..."
       sshpass -p "$SSH_PRIVATE_KEY" ssh -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST << EOF
         mkdir -p ~/app && cd ~/app
