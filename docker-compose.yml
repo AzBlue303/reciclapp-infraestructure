@@ -1,9 +1,8 @@
 version: '3.8'
 
 services:
-  # Base de datos PostgreSQL
   postgres:
-    image: postgres:15
+    image: postgres:17  # Cambia según la versión disponible
     container_name: postgres_db
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
@@ -18,7 +17,6 @@ services:
       - app-network
     restart: unless-stopped
 
-  # Backend
   backend:
     image: ${BACKEND_IMAGE}
     container_name: backend_app
@@ -37,7 +35,6 @@ services:
     expose:
       - "3000"
 
-  # Frontend
   frontend:
     image: ${FRONTEND_IMAGE}
     container_name: frontend_app
@@ -47,7 +44,6 @@ services:
     expose:
       - "3000"
 
-  # Nginx como reverse proxy con SSL
   nginx:
     image: nginx:alpine
     container_name: nginx_proxy
