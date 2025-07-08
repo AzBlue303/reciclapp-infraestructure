@@ -4,6 +4,9 @@ stages:
 variables:
   DOCKER_DRIVER: overlay2
   DOCKER_TLS_CERTDIR: "/certs"
+  # Rutas de las imágenes (ajústalas si es necesario)
+  BACKEND_IMAGE: registry.gitlab.com/dci-project/arqsoft-dci/proyectos/1s2025/reciclapp/reciclapp-api-aplicacion:latest
+  FRONTEND_IMAGE: registry.gitlab.com/dci-project/arqsoft-dci/proyectos/1s2025/reciclapp/frontend-web:latest
 
 deploy_production:
   stage: deploy
@@ -23,11 +26,11 @@ deploy_production:
       sshpass -p "$SSH_PRIVATE_KEY" ssh -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST << EOF
         mkdir -p ~/app && cd ~/app
 
-        # Define las imágenes completas (ajusta las rutas)
-        export BACKEND_IMAGE="registry.gitlab.com/dci-project/arqsoft-dci/proyectos/1s2025/reciclapp/reciclapp-api-aplicacion:latest"
-        export FRONTEND_IMAGE="registry.gitlab.com/dci-project/arqsoft-dci/proyectos/1s2025/reciclapp/frontend-web:latest"
+        # Login manual al registry del BACKEND
+        echo "$BACKEND_REGISTRY_PASS" | docker login -u "$BACKEND_REGISTRY_USER" --password-stdin registry.gitlab.com
 
-        echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+        # Login manual al registry del FRONTEND
+        echo "$FRONTEND_REGISTRY_PASS" | docker login -u "$FRONTEND_REGISTRY_USER" --password-stdin registry.gitlab.com
 
         docker pull "$BACKEND_IMAGE"
         docker pull "$FRONTEND_IMAGE"
@@ -37,6 +40,11 @@ deploy_production:
 
         docker system prune -f
       EOF
+  only:
+    - main
+  environment:
+    name: production
+    url: https://$VPS_HOST
 
 renew_ssl:
   stage: deploy
