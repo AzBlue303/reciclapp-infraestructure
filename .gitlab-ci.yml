@@ -26,6 +26,10 @@ deploy_production:
       sshpass -p "$SSH_PRIVATE_KEY" ssh -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST << EOF
         mkdir -p ~/app && cd ~/app
 
+        export POSTGRES_DB="${POSTGRES_DB}"
+        export POSTGRES_USER="${POSTGRES_USER}"
+        export POSTGRES_PASSWORD="${POSTGRES_PASSWORD}"
+
         # Login manual al registry del BACKEND
         echo "$BACKEND_REGISTRY_PASS" | docker login -u "$BACKEND_REGISTRY_USER" --password-stdin registry.gitlab.com
 
@@ -40,11 +44,7 @@ deploy_production:
 
         docker system prune -f
       EOF
-  only:
-    - main
-  environment:
-    name: production
-    url: https://$VPS_HOST
+
 
 renew_ssl:
   stage: deploy
