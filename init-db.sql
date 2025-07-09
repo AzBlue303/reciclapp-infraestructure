@@ -39,9 +39,6 @@ CREATE TABLE IF NOT EXISTS public.sensor (
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- Crear extensión para funciones de hash si no existe
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
-
 -- Insertar usuario administrador por defecto
 -- Usando las variables de entorno definidas en el diagrama
 INSERT INTO public.admin (email, password) 
@@ -91,5 +88,5 @@ CREATE TRIGGER update_sensor_updated_at BEFORE UPDATE ON public.sensor
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 -- Otorgar permisos
-GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO postgres;
-GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO postgres;
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO reciclapp;
+GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO reciclapp;
