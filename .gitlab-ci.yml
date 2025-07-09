@@ -22,7 +22,7 @@ deploy_production:
     echo "Copiando archivos a la VPS..."
 
     # Eliminar configuraciones anteriores si existen y crear carpeta mosquitto/config
-    ssshpass -p "$SSH_PRIVATE_KEY" ssh -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST << EOF
+    sshpass -p "$SSH_PRIVATE_KEY" ssh -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST << EOF
       mkdir -p ~/app/mosquitto/config
       chown -R $VPS_USER:$VPS_USER ~/app/mosquitto
       chmod -R u+rwX ~/app/mosquitto
