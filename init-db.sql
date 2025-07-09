@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS public.sensor (
     estado CHARACTER VARYING(50),
     data JSONB,
     type CHARACTER VARYING(100),
-    containerid INTEGER REFERENCES public.container(id) ON DELETE CASCADE,
+    containerId INTEGER REFERENCES public.container(id) ON DELETE CASCADE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
@@ -55,7 +55,7 @@ VALUES
 ON CONFLICT DO NOTHING;
 
 -- Insertar sensores de ejemplo
-INSERT INTO public.sensor (name, estado, data, type, containerid) 
+INSERT INTO public.sensor (name, estado, data, type, containerId) 
 VALUES 
     ('Sensor Medio', 'FUNCIONANDO', '{"hora": "12:30", "distancia": 10}', 'medio', 1),
     ('Sensor Medio', 'DETENIDO', '{"hora": "12:30", "distancia": 65}', 'medio', 2),
@@ -64,7 +64,7 @@ ON CONFLICT DO NOTHING;
 
 -- Crear índices para mejorar el rendimiento
 CREATE INDEX IF NOT EXISTS idx_container_location ON public.container USING GIST (location);
-CREATE INDEX IF NOT EXISTS idx_sensor_containerid ON public.sensor (containerid);
+CREATE INDEX IF NOT EXISTS idx_sensor_containerId ON public.sensor (containerId);
 CREATE INDEX IF NOT EXISTS idx_sensor_type ON public.sensor (type);
 CREATE INDEX IF NOT EXISTS idx_sensor_estado ON public.sensor (estado);
 
