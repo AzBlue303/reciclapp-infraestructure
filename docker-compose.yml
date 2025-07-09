@@ -26,6 +26,7 @@ services:
       DB_USER: ${POSTGRES_USER}
       DB_PASS: ${POSTGRES_PASSWORD}
       DB_NAME: ${POSTGRES_DB}
+      CORS_ORIGIN: ${CORS_ORIGIN}
       NODE_ENV: production
     depends_on:
       - postgres
