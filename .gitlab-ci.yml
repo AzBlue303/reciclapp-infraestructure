@@ -22,13 +22,16 @@ deploy_production:
     echo "Copiando archivos a la VPS..."
 
     # Eliminar configuraciones anteriores si existen y crear carpeta mosquitto/config
-    sshpass -p "$SSH_PRIVATE_KEY" ssh -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST << EOF
-    mkdir -p ~/app/mosquitto/config
-    rm -f ~/app/docker-compose.yml
-    rm -f ~/app/nginx.conf
-    rm -f ~/app/mosquitto/config/mosquitto.conf
-    rm -f ~/app/init-db.sql
+    ssshpass -p "$SSH_PRIVATE_KEY" ssh -o StrictHostKeyChecking=no $VPS_USER@$VPS_HOST << EOF
+      mkdir -p ~/app/mosquitto/config
+      chown -R $VPS_USER:$VPS_USER ~/app/mosquitto
+      chmod -R u+rwX ~/app/mosquitto
+      rm -f ~/app/docker-compose.yml
+      rm -f ~/app/nginx.conf
+      rm -f ~/app/mosquitto/config/mosquitto.conf
+      rm -f ~/app/init-db.sql
     EOF
+
 
     # Subir los archivos actualizados
     sshpass -p "$SSH_PRIVATE_KEY" scp -o StrictHostKeyChecking=no docker-compose.yml $VPS_USER@$VPS_HOST:~/app/docker-compose.yml
