@@ -17,6 +17,20 @@ services:
       - app-network
     restart: unless-stopped
 
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    container_name: mosquitto_broker
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./mosquitto/config:/mosquitto/config
+      - ./mosquitto/data:/mosquitto/data
+      - ./mosquitto/log:/mosquitto/log
+    networks:
+      - app-network
+    restart: unless-stopped
+
   backend:
     image: ${BACKEND_IMAGE}
     container_name: backend_app
@@ -28,8 +42,10 @@ services:
       DB_NAME: ${POSTGRES_DB}
       CORS_ORIGIN: ${CORS_ORIGIN}
       NODE_ENV: production
+      MQTT_BROKER: ${MQTT_BROKER}
     depends_on:
       - postgres
+      - mosquitto
     networks:
       - app-network
     restart: unless-stopped
