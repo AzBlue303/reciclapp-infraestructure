@@ -2,7 +2,7 @@ version: '3.8'
 
 services:
   postgres:
-    image: postgres:17  # Cambia según la versión disponible
+    image: postgis/postgis:17-3.4
     container_name: postgres_db
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
